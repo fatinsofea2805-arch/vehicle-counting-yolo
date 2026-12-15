@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+<style>
+  :root {
+    --bg: #0b1120; --panel: #111827; --panel-2: #0f172a; --line: #1f2937;
+    --text: #e5e7eb; --muted: #94a3b8; --accent: #22d3ee;
+    --car: #38bdf8; --motorcycle: #facc15; --bus: #fb923c; --truck: #c084fc;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif; }
+  .wrap { padding: 4px 6px 24px; }
+
+  /* header */
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+  .top h1 { font-size: 24px; margin: 0; letter-spacing: -.3px; }
+  .top p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+  .status { display: flex; gap: 8px; flex-wrap: wrap; }
+  .badge { font-size: 12px; color: var(--muted); border: 1px solid var(--line); background: var(--panel);
+           padding: 6px 10px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 8px #22c55e; }
+
+  /* tabs */
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 18px; }
+  .tab { background: none; border: none; color: var(--muted); padding: 10px 14px; font-size: 14px;
+         cursor: pointer; border-bottom: 2px solid transparent; font-family: inherit; }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* cards */
+  .kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 16px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+  .kpi .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .6px; }
+  .kpi .value { font-size: 30px; font-weight: 700; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .kpi .hint { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .kpi.main { background: linear-gradient(135deg, #0e7490 0%, #155e75 100%); border-color: #0e7490; }
+  .kpi.main .label, .kpi.main .hint { color: #cffafe; }
+
+  .grid { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .card h3 { margin: 0 0 12px; font-size: 14px; font-weight: 600; }
+  .card h3 span { color: var(--muted); font-weight: 400; font-size: 12px; margin-left: 6px; }
+  .chart { position: relative; height: 240px; }
+
+  .bar-row { display: grid; grid-template-columns: 90px 1fr 36px; align-items: center; gap: 10px; margin: 10px 0; font-size: 13px; }
+  .track { height: 8px; background: var(--panel-2); border-radius: 99px; overflow: hidden; }
+  .fill { height: 100%; border-radius: 99px; transition: width 1s cubic-bezier(.2,.8,.2,1); }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+  .dirs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .dir { background: var(--panel-2); border-radius: 10px; padding: 14px; text-align: center; }
+  .dir .big { font-size: 26px; font-weight: 700; }
+  .dir .arrow { font-size: 20px; color: var(--accent); }
+  .dir .small { color: var(--muted); font-size: 12px; }
+
+  /* video */
+  .video-layout { display: grid; grid-template-columns: 1fr 340px; gap: 12px; }
+  video { width: 100%; max-height: 640px; background: #000; border-radius: 10px; }
+  .feed { max-height: 600px; overflow-y: auto; }
+  .ev { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 8px; cursor: pointer;
+        font-size: 13px; border: 1px solid transparent; }
+  .ev:hover { background: var(--panel-2); border-color: var(--line); }
+  .chip { width: 9px; height: 9px; border-radius: 3px; flex: none; }
+  .ev .t { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  /* table */
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .pill { border: 1px solid var(--line); background: var(--panel-2); color: var(--muted); border-radius: 999px;
+          padding: 6px 12px; font-size: 12px; cursor: pointer; font-family: inherit; }
+  .pill.on { color: var(--bg); background: var(--accent); border-color: var(--accent); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; color: var(--muted); font-weight: 500; padding: 10px; border-bottom: 1px solid var(--line); }
+  td { padding: 10px; border-bottom: 1px solid var(--line); }
+  tr:hover td { background: var(--panel-2); }
+  .link { color: var(--accent); cursor: pointer; background: none; border: none; font: inherit; padding: 0; }
+
+  /* empty state */
+  .empty { text-align: center; padding: 50px 20px 30px; }
+  .empty h2 { margin: 0 0 8px; font-size: 26px; }
+  .empty p { color: var(--muted); margin: 0 auto; max-width: 520px; line-height: 1.6; }
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 34px; text-align: left; }
+  .step .n { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; font-weight: 700;
+             background: rgba(34,211,238,.12); color: var(--accent); margin-bottom: 10px; }
+  .step b { display: block; margin-bottom: 4px; }
+  .step span { color: var(--muted); font-size: 13px; line-height: 1.5; }
+
+  .fade { animation: fade .45s ease both; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  @media (max-width: 900px) {
+    .kpis { grid-template-columns: repeat(2, 1fr); }
+    .grid, .grid-2, .video-layout, .steps { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div id="root" class="wrap"></div>
+<script>
+const DATA = __DATA__;
+const { useState, useEffect, useRef, useMemo } = React;
+const html = htm.bind(React.createElement);
+const TYPES = ["car", "motorcycle", "bus", "truck"];
+const COLOR = { car: "#38bdf8", motorcycle: "#facc15", bus: "#fb923c", truck: "#c084fc" };
+
+Chart.defaults.color = "#94a3b8";
+Chart.defaults.borderColor = "#1f2937";
+Chart.defaults.font.family = "Inter, Segoe UI, system-ui, sans-serif";
+
+const fmtTime = s => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, "0")}`;
+const cap = s => s[0].toUpperCase() + s.slice(1);
+
+// Smoothly animates a number from 0 to target
+function useCountUp(target, duration = 900) {
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    let raf, start = null;
+    const step = ts => {
+      if (start === null) start = ts;
+      const p = Math.min(1, (ts - start) / duration);
+      setV(target * (1 - Math.pow(1 - p, 3)));
+      if (p < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [target]);
+  return v;
+}
+
+// Thin React wrapper around Chart.js
+function ChartBox({ type, data, options }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const chart = new Chart(ref.current, {
+      type, data,
+      options: { responsive: true, maintainAspectRatio: false, ...options },
+    });
+    return () => chart.destroy();
+  }, [JSON.stringify(data)]);
+  return html`<div class="chart"><canvas ref=${ref}></canvas></div>`;
+}
+
+function Kpi({ label, value, hint, decimals = 0, suffix = "", main }) {
+  const v = useCountUp(value);
+  return html`<div class=${"card kpi fade" + (main ? " main" : "")}>
+    <div class="label">${label}</div>
+    <div class="value">${v.toFixed(decimals)}${suffix}</div>
+    <div class="hint">${hint}</div>
+  </div>`;
+}
+
+function Overview({ d }) {
+  const max = Math.max(1, ...TYPES.map(t => d.counts[t]));
+  const binSize = d.duration > 20 ? 2 : 1;
+  const bins = useMemo(() => {
+    const n = Math.max(1, Math.ceil(d.duration / binSize));
+    const arr = Array(n).fill(0);
+    d.events.forEach(e => { arr[Math.min(n - 1, Math.floor(e.t / binSize))]++; });
+    return arr;
+  }, [d]);
+
+  return html`<div class="fade">
+    <div class="grid">
+      <div class="card">
+        <h3>Cumulative count <span>vehicles counted over time</span></h3>
+        <${ChartBox} type="line" data=${{
+          labels: d.timeline.map(p => p[0].toFixed(1)),
+          datasets: [{ data: d.timeline.map(p => p[1]), borderColor: "#22d3ee", stepped: true,
+                       fill: true, backgroundColor: "rgba(34,211,238,.10)", pointRadius: 0, borderWidth: 2 }],
+        }} options=${{ plugins: { legend: { display: false } },
+                       scales: { x: { title: { display: true, text: "time (s)" }, ticks: { maxTicksLimit: 10 } },
+                                 y: { beginAtZero: true, ticks: { precision: 0 } } } }} />
+      </div>
+      <div class="card">
+        <h3>Vehicle mix</h3>
+        <${ChartBox} type="doughnut" data=${{
+          labels: TYPES.map(cap),
+          datasets: [{ data: TYPES.map(t => d.counts[t]), backgroundColor: TYPES.map(t => COLOR[t]),
+                       borderColor: "#111827", borderWidth: 3 }],
+        }} options=${{ cutout: "68%", plugins: { legend: { position: "bottom", labels: { boxWidth: 10 } } } }} />
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Arrivals per ${binSize}s <span>when vehicles crossed the line</span></h3>
+        <${ChartBox} type="bar" data=${{
+          labels: bins.map((_, i) => `${i * binSize}s`),
+          datasets: [{ data: bins, backgroundColor: "#0e7490", hoverBackgroundColor: "#22d3ee", borderRadius: 4 }],
+        }} options=${{ plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }} />
+      </div>
+      <div class="card">
+        <h3>Breakdown</h3>
+        ${TYPES.map(t => html`<div class="bar-row" key=${t}>
+          <span>${cap(t)}</span>
+          <div class="track"><div class="fill" style=${{ width: `${(d.counts[t] / max) * 100}%`, background: COLOR[t] }}></div></div>
+          <span class="num">${d.counts[t]}</span>
+        </div>`)}
+        <h3 style=${{ marginTop: "22px" }}>Direction <span>movement in the frame</span></h3>
+        <div class="dirs">
+          <div class="dir"><div class="arrow">↑</div><div class="big">${d.up}</div><div class="small">moving up</div></div>
+          <div class="dir"><div class="arrow">↓</div><div class="big">${d.down}</div><div class="small">moving down</div></div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function VideoTab({ d, seekTo }) {
+  const vid = useRef(null);
+  useEffect(() => {
+    if (seekTo !== null && vid.current) { vid.current.currentTime = seekTo.t; vid.current.play(); }
+  }, [seekTo]);
+  return html`<div class="video-layout fade">
+    <div class="card"><video ref=${vid} src=${d.video} controls autoplay muted loop playsinline></video></div>
+    <div class="card">
+      <h3>Count events <span>click to jump</span></h3>
+      <div class="feed">
+        ${d.events.length === 0 && html`<p style=${{ color: "var(--muted)", fontSize: "13px" }}>No vehicles crossed the line.</p>`}
+        ${d.events.map((e, i) => html`<div class="ev" key=${i}
+              onClick=${() => { vid.current.currentTime = Math.max(0, e.t - 0.5); vid.current.play(); }}>
+          <span class="chip" style=${{ background: COLOR[e.type] }}></span>
+          <span>${cap(e.type)} #${e.id}</span>
+          <span style=${{ color: "var(--muted)" }}>${e.dir === "up" ? "↑" : "↓"}</span>
+          <span class="t">${fmtTime(e.t)}</span>
+        </div>`)}
+      </div>
+    </div>
+  </div>`;
+}
+
+function EventsTab({ d, onJump }) {
+  const [type, setType] = useState("all");
+  const [dir, setDir] = useState("all");
+  const rows = d.events.filter(e => (type === "all" || e.type === type) && (dir === "all" || e.dir === dir));
+
+  const download = () => {
+    const csv = "time_s,vehicle_id,type,direction\n" + d.events.map(e => `${e.t},${e.id},${e.type},${e.dir}`).join("\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    a.download = "vehicle_events.csv"; a.click();
+  };
+
+  return html`<div class="card fade">
+    <div class="filters">
+      ${["all", ...TYPES].map(t => html`<button key=${t} class=${"pill" + (type === t ? " on" : "")} onClick=${() => setType(t)}>
+        ${t === "all" ? "All types" : cap(t)}</button>`)}
+      <span style=${{ width: "12px" }}></span>
+      ${[["all", "Both directions"], ["up", "↑ Up"], ["down", "↓ Down"]].map(([k, l]) => html`<button key=${k}
+        class=${"pill" + (dir === k ? " on" : "")} onClick=${() => setDir(k)}>${l}</button>`)}
+      <button class="pill" style=${{ marginLeft: "auto" }} onClick=${download}>Export CSV</button>
+    </div>
+    <table>
+      <thead><tr><th>#</th><th>Time</th><th>Vehicle ID</th><th>Type</th><th>Direction</th><th></th></tr></thead>
+      <tbody>
+        ${rows.map((e, i) => html`<tr key=${i}>
+          <td>${i + 1}</td><td>${fmtTime(e.t)}</td><td>${e.id}</td>
+          <td><span class="chip" style=${{ background: COLOR[e.type], display: "inline-block", marginRight: "8px" }}></span>${cap(e.type)}</td>
+          <td>${e.dir === "up" ? "↑ Up" : "↓ Down"}</td>
+          <td><button class="link" onClick=${() => onJump(e)}>View</button></td>
+        </tr>`)}
+      </tbody>
+    </table>
+    ${rows.length === 0 && html`<p style=${{ color: "var(--muted)", fontSize: "13px", padding: "10px" }}>No matching events.</p>`}
+  </div>`;
+}
+
+function Empty() {
+  const steps = [
+    ["Detect", "YOLO11 finds cars, motorcycles, buses and trucks in every frame."],
+    ["Track", "ByteTrack links detections across frames and gives each vehicle an ID."],
+    ["Count", "Each ID is counted once, when its centre crosses the counting line."],
+    ["Analyse", "Counts are summarised by type, direction and time."],
+  ];
+  return html`<div class="empty fade">
+    <h2>No results yet</h2>
+    <p>Choose the example video or upload your own in the sidebar, adjust the counting line, then press <b>Run analysis</b>.</p>
+    <div class="steps">
+      ${steps.map(([t, s], i) => html`<div class="card step" key=${t}><div class="n">${i + 1}</div><b>${t}</b><span>${s}</span></div>`)}
+    </div>
+  </div>`;
+}
+
+function App() {
+  const [tab, setTab] = useState("overview");
+  const [seek, setSeek] = useState(null);
+  const d = DATA;
+  const jump = e => { setSeek({ t: Math.max(0, e.t - 0.5), k: Date.now() }); setTab("video"); };
+  const busiest = d ? TYPES.reduce((a, b) => (d.counts[b] > d.counts[a] ? b : a)) : null;
+
+  return html`<div>
+    <div class="top">
+      <div>
+        <h1>Traffic Analytics</h1>
+        <p>${d ? `${d.source} · ${d.duration.toFixed(1)}s analysed · ${d.frames} frames · processed in ${d.proc_s.toFixed(0)}s`
+               : "Vehicle detection, tracking and counting"}</p>
+      </div>
+      <div class="status">
+        <span class="badge"><span class="dot"></span>YOLO11n</span>
+        <span class="badge">ByteTrack</span>
+        ${d && html`<span class="badge">line ${d.line.toFixed(2)} · conf ${d.conf.toFixed(2)}</span>`}
+      </div>
+    </div>
+
+    ${!d ? html`<${Empty} />` : html`<div>
+      <div class="kpis">
+        <${Kpi} main label="Total vehicles" value=${d.total} hint="crossed the line" />
+        <${Kpi} label="Flow rate" value=${d.flow} hint="vehicles / minute" />
+        <${Kpi} label="Cars" value=${d.counts.car} hint=${`${d.total ? Math.round(d.counts.car / d.total * 100) : 0}% of traffic`} />
+        <${Kpi} label="Heavy vehicles" value=${d.counts.bus + d.counts.truck} hint="buses + trucks" />
+        <${Kpi} label="Motorcycles" value=${d.counts.motorcycle} hint=${`busiest type: ${busiest}`} />
+      </div>
+      <div class="tabs">
+        ${[["overview", "Overview"], ["video", "Video"], ["events", `Events (${d.events.length})`]].map(([k, l]) =>
+          html`<button key=${k} class=${"tab" + (tab === k ? " active" : "")} onClick=${() => setTab(k)}>${l}</button>`)}
+      </div>
+      ${tab === "overview" && html`<${Overview} d=${d} />`}
+      ${tab === "video" && html`<${VideoTab} d=${d} seekTo=${seek} />`}
+      ${tab === "events" && html`<${EventsTab} d=${d} onJump=${jump} />`}
+    </div>`}
+  </div>`;
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(html`<${App} />`);
+</script>
+</body>
+</html>
